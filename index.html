@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearQueue — AI deadline triage that explains itself</title>
+<meta name="description" content="Paste a chaotic pile of tasks. ClearQueue ranks what to do first and shows exactly why. 100% on-device: no account, no API key, nothing leaves the page.">
+<style>
+:root{--bg:#0b0f17;--panel:#121a29;--panel2:#0f1624;--ink:#e8eef7;--muted:#93a4bc;--line:#22304a;--accent:#5eead4;--accent2:#818cf8;--warn:#fbbf24;--bad:#fb7185;--good:#34d399}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1b2a4a 0,transparent 60%),radial-gradient(700px 400px at -10% 0,#12303a 0,transparent 55%),var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:880px;margin:0 auto;padding:44px 20px 70px}
+.badge{display:inline-block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid #1f4d46;background:#0c2422;padding:5px 11px;border-radius:999px}
+h1{font-size:clamp(34px,6vw,54px);line-height:1.05;margin:16px 0 10px;letter-spacing:-.02em}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:17px;max-width:640px;margin:0 0 26px}
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+label{font-weight:650;font-size:14px;display:block;margin-bottom:8px}
+textarea{width:100%;min-height:150px;resize:vertical;background:#0a101d;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+textarea:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{cursor:pointer;border-radius:11px;padding:11px 18px;font-size:15px;font-weight:650;border:1px solid var(--line);background:#16213a;color:var(--ink)}
+button:hover{border-color:#3a4f78}
+button.primary{background:linear-gradient(90deg,#0d9488,#4f46e5);border:none;color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:12px}
+#focus{margin-top:22px;border:1px solid #1f4d46;background:#0c1f1d;border-radius:16px;padding:18px 20px;display:none}
+#focus h2{margin:0 0 6px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+#focus .big{font-size:21px;font-weight:750}
+#focus p{color:var(--muted);margin:6px 0 0}
+.tier{margin:26px 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.card{display:flex;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:10px 0;align-items:flex-start}
+.card.done{opacity:.45}.card.done .task{text-decoration:line-through}
+.rank{font-size:22px;font-weight:800;color:var(--accent);min-width:38px}
+.task{font-weight:680;font-size:16.5px}
+.meta{color:var(--muted);font-size:13.5px;margin-top:3px}
+.chips{margin-top:9px;display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#0a101d;color:#c4d2e8}
+.chip.hot{border-color:#5b2333;color:#fda4af}.chip.warm{border-color:#57451a;color:#fcd34d}.chip.cool{border-color:#1f4d46;color:#6ee7b7}
+.bar{height:7px;background:#0a101d;border-radius:99px;margin-top:11px;overflow:hidden;max-width:420px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
+.score{margin-left:auto;text-align:right;min-width:74px}
+.score b{font-size:24px}.score span{display:block;color:var(--muted);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.donebtn{padding:7px 12px;font-size:13px;margin-top:8px}
+footer{color:var(--muted);font-size:13.5px;margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:560px){.card{flex-wrap:wrap}.score{margin-left:54px;text-align:left}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <span class="badge">On-device AI · No account · No API key</span>
+  <h1>Clear<span class="grad">Queue</span></h1>
+  <p class="sub">Paste the chaotic pile — assignments, bills, messages, deadlines. ClearQueue ranks what to do first, and shows its work: every rank comes with the exact signals behind it. Nothing you type leaves this page.</p>
+
+  <section class="panel" aria-label="Task input">
+    <label for="in">Your pile (one task per line, or separated by semicolons)</label>
+    <textarea id="in" placeholder="Essay draft due tomorrow&#10;Pay electricity bill by Dec 18&#10;Urgent: call the bank about my card&#10;Exam revision on Friday&#10;Buy a notebook sometime"></textarea>
+    <div class="row">
+      <button class="primary" id="runBtn" type="button">Build my queue</button>
+      <button id="sampleBtn" type="button">Load sample</button>
+      <button id="copyBtn" type="button" hidden>Copy plan</button>
+      <button id="dlBtn" type="button" hidden>Download plan (.md)</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+    <p class="hint">Understands: today / tomorrow / tonight, weekday names, “in 3 days”, dates like Dec 18 or 2026-12-18, overdue, urgent / asap, exams, bills, interviews — and estimates effort so quick wins surface.</p>
+  </section>
+
+  <section id="focus" aria-live="polite"></section>
+  <section id="out" aria-live="polite"></section>
+
+  <footer>How it works: on-device heuristic NLP — date &amp; entity extraction, an urgency/importance lexicon, effort estimation, and explanation generation. The scoring layer is isolated in one pure function, so a hosted LLM can replace it later without changing the UI. Built for SLAY HACKS 2026.</footer>
+</main>
+
+<script>
+"use strict";
+/* ---------- ClearQueue core: pure, testable, no DOM ---------- */
+const MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const WEEKDAYS={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
+const URGENCY=[["overdue",42],["urgent",30],["asap",30],["immediately",30],["right away",28],["final notice",34],["last chance",30],["deadline",18],["due",12],["expires",24],["expiring",24],["late fee",26],["penalty",24]];
+const IMPORTANCE=[["exam",26,"exam"],["final",20,"exam"],["interview",26,"career"],["rent",26,"money"],["bill",20,"money"],["pay",16,"money"],["payment",18,"money"],["loan",24,"money"],["tax",24,"money"],["visa",26,"admin"],["passport",22,"admin"],["submit",18,"deadline"],["submission",18,"deadline"],["essay",16,"study"],["assignment",16,"study"],["homework",14,"study"],["thesis",22,"study"],["presentation",18,"work"],["meeting",14,"work"],["doctor",20,"health"],["dentist",16,"health"],["appointment",14,"admin"],["flight",20,"travel"],["call",10,"call"],["email",8,"message"],["reply",10,"message"],["buy",6,"errand"],["groceries",8,"errand"],["renew",16,"admin"],["sign",14,"admin"],["form",12,"admin"]];
+const BIG=["essay","thesis","project","report","presentation","revision","study","prepare","write","build","design","application"];
+const QUICK=["call","email","reply","pay","book","buy","send","confirm","check","renew"];
+
+function startOfDay(d){const x=new Date(d);x.setHours(0,0,0,0);return x;}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function fmtDate(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+
+function extractDue(text, now){
+  const t=" "+text.toLowerCase()+" ";
+  const today=startOfDay(now);
+  let m;
+  if(/\boverdue\b|\byesterday\b/.test(t)) return {due:addDays(today,-1),label:"overdue"};
+  if(/\btonight\b|\btoday\b/.test(t)) return {due:today,label:"due today"};
+  if(/\btomorrow\b/.test(t)) return {due:addDays(today,1),label:"due tomorrow"};
+  if((m=t.match(/\bin\s+(\d{1,3})\s+(day|days|week|weeks)\b/))){
+    const n=+m[1]*(m[2].startsWith("week")?7:1);
+    return {due:addDays(today,n),label:"due in "+n+(n===1?" day":" days")};
+  }
+  if((m=t.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))){
+    const d=new Date(+m[1],+m[2]-1,+m[3]);
+    if(!isNaN(d)) return {due:startOfDay(d),label:"due "+fmtDate(d)};
+  }
+  if((m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/))||
+     (m=t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/))){
+    const mon=MONTHS[m[1].length===3||MONTHS[m[1]]!==undefined?m[1]:m[2]];
+    const day=+(MONTHS[m[1]]!==undefined?m[2]:m[1]);
+    let d=new Date(today.getFullYear(),mon,day);
+    if(d<addDays(today,-60)) d=new Date(today.getFullYear()+1,mon,day); // a date far in the past means next year
+    return {due:d,label:"due "+fmtDate(d)};
+  }
+  for(const name in WEEKDAYS){
+    if(new RegExp("\\b"+name+"\\b").test(t)){
+      let diff=(WEEKDAYS[name]-today.getDay()+7)%7;
+      if(diff===0) diff=7; // "on Friday" said on Friday means next Friday unless "today"
+      const d=addDays(today,diff);
+      return {due:d,label:"due "+name[0].toUpperCase()+name.slice(1)+" ("+fmtDate(d)+")"};
+    }
+  }
+  if(/\bthis week\b/.test(t)) return {due:addDays(today,4),label:"due this week"};
+  if(/\bnext week\b/.test(t)) return {due:addDays(today,7),label:"due next week"};
+  if(/\bsometime\b|\bsomeday\b|\bwhenever\b|\beventually\b/.test(t)) return {due:null,label:"no date — someday"};
+  return {due:null,label:"no date found"};
+}
+
+function estimateEffort(text){
+  const t=text.toLowerCase();
+  const m=t.match(/\b(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|min|mins|minute|minutes)\b/);
+  if(m){const mins=m[2].startsWith("h")?Math.round(+m[1]*60):Math.round(+m[1]);return {mins,why:"you said ~"+mins+" min"};}
+  if(BIG.some(w=>t.includes(w))) return {mins:90,why:"looks like deep work (~90 min)"};
+  if(QUICK.some(w=>new RegExp("\\b"+w+"\\b").test(t))) return {mins:10,why:"quick win (~10 min)"};
+  return {mins:30,why:"~30 min (default estimate)"};
+}
+
+function scoreTask(text, now){
+  const t=text.toLowerCase();
+  const reasons=[]; let score=10;
+  const {due,label}=extractDue(text,now);
+  let daysLeft=null;
+  if(due){
+    daysLeft=Math.round((startOfDay(due)-startOfDay(now))/86400000);
+    let pts;
+    if(daysLeft<0) pts=58;
+    else if(daysLeft===0) pts=55;
+    else if(daysLeft===1) pts=48;
+    else if(daysLeft<=3) pts=42;
+    else if(daysLeft<=7) pts=30;
+    else if(daysLeft<=14) pts=18;
+    else if(daysLeft<=30) pts=8;
+    else pts=3;
+    score+=pts;
+    reasons.push({text:label+(daysLeft!==null&&daysLeft>1?" · "+daysLeft+" days left":""),kind:daysLeft<=1?"hot":daysLeft<=7?"warm":"cool",pts});
+  }else{
+    reasons.push({text:label,kind:"cool",pts:0});
+  }
+  let urgPts=0;
+  for(const [word,pts] of URGENCY){
+    if(t.includes(word)&&urgPts<32){const add=Math.min(pts,32-urgPts);urgPts+=add;score+=add;reasons.push({text:"“"+word+"” signal",kind:pts>=28?"hot":"warm",pts:add});}
+  }
+  let category="general",impPts=0;
+  for(const [word,pts,cat] of IMPORTANCE){
+    if(new RegExp("\\b"+word+"\\b").test(t)){
+      if(category==="general") category=cat;
+      if(impPts<24){const add=Math.min(pts,24-impPts);impPts+=add;score+=add;reasons.push({text:word+" matters",kind:pts>=22?"warm":"cool",pts:add});}
+    }
+  }
+  const effort=estimateEffort(text);
+  if(effort.mins<=10){score+=5;reasons.push({text:effort.why+" — clear it fast",kind:"cool",pts:5});}
+  else reasons.push({text:effort.why,kind:"cool",pts:0});
+  if(/\bsometime\b|\bsomeday\b|\bwhenever\b/.test(t)){score-=12;reasons.push({text:"you marked it “sometime”",kind:"cool",pts:-12});}
+  score=Math.max(1,Math.min(100,Math.round(score)));
+  const tier=score>=72?"Do now":score>=48?"Today":score>=30?"Schedule":"Later";
+  return {text:text.trim(),score,tier,due:due?due.toISOString():null,daysLeft,category,effortMins:effort.mins,reasons};
+}
+
+function buildQueue(input, now){
+  now=now||new Date();
+  const items=String(input||"").split(/[\n;]+/).map(s=>s.trim()).filter(Boolean);
+  return items.map(s=>scoreTask(s,now)).sort((a,b)=>b.score-a.score||a.effortMins-b.effortMins);
+}
+
+function firstStep(item){
+  const steps={money:"Open the payment page and check the exact amount due — that alone removes the uncertainty.",
+    exam:"Open your notes and list the 5 topics you know least. Start with the first one, timer on.",
+    study:"Open a blank doc and write the ugly first paragraph. Momentum beats polish.",
+    call:"Find the number and write down the one sentence you need to say. Then dial.",
+    message:"Draft the reply in 3 lines. Send the imperfect version.",
+    career:"Re-read the job post and write 3 bullet points you want them to remember.",
+    admin:"Gather the documents it needs into one folder. That is the whole first step.",
+    health:"Book the slot. The appointment is the task; everything else follows.",
+    travel:"Check the dates and price once, then decide — do not re-check all day.",
+    errand:"Put it on the list for your next trip out; batch it with one other errand.",
+    deadline:"Open the submission page and confirm the exact requirements and format.",
+    work:"Write the agenda / outline in 5 lines before touching any slides or code."};
+  return steps[item.category]||"Set a 25-minute timer and do only the first visible step.";
+}
+
+if(typeof module!=="undefined"&&module.exports){module.exports={buildQueue,scoreTask,extractDue,estimateEffort,firstStep};}
+
+/* ---------- UI ---------- */
+if(typeof document!=="undefined"){
+  const $=id=>document.getElementById(id);
+  let lastQueue=[];
+  const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function sample(){
+    const d=n=>fmtDate(addDays(new Date(),n));
+    $("in").value=[
+      "Submit the essay draft due tomorrow",
+      "Pay electricity bill by "+d(4),
+      "Urgent: call the bank about my card",
+      "Exam revision — exam in 6 days",
+      "Reply to landlord email today",
+      "Renew library card sometime",
+      "Book dentist appointment next week",
+      "Prepare presentation slides due in 3 days"
+    ].join("\n");
+    run();
+  }
+  function run(){
+    lastQueue=buildQueue($("in").value,new Date());
+    const out=$("out"),focus=$("focus");
+    if(!lastQueue.length){
+      focus.style.display="none";
+      out.innerHTML='<p class="hint">Nothing to rank yet — paste a few tasks, or load the sample.</p>';
+      $("copyBtn").hidden=$("dlBtn").hidden=true;return;
+    }
+    const top=lastQueue[0];
+    const total=lastQueue.reduce((a,x)=>a+x.effortMins,0);
+    focus.style.display="block";
+    focus.innerHTML="<h2>Start here · next 25 minutes</h2><div class=\"big\">"+esc(top.text)+"</div><p>"+esc(firstStep(top))+"</p><p>"+lastQueue.length+" tasks ranked · estimated total effort ≈ "+(total>=60?(Math.round(total/6)/10)+" hours":total+" minutes")+".</p>";
+    let html="",lastTier="";
+    lastQueue.forEach((x,i)=>{
+      if(x.tier!==lastTier){html+='<div class="tier">'+x.tier+"</div>";lastTier=x.tier;}
+      html+='<article class="card" data-i="'+i+'"><div class="rank">#'+(i+1)+'</div><div style="flex:1;min-width:220px">'
+        +'<div class="task">'+esc(x.text)+"</div>"
+        +'<div class="meta">'+esc(x.category)+" · ~"+x.effortMins+" min</div>"
+        +'<div class="chips">'+x.reasons.map(r=>'<span class="chip '+r.kind+'">'+esc(r.text)+(r.pts?" +"+r.pts:"")+"</span>").join("")+"</div>"
+        +'<div class="bar"><i style="width:'+x.score+'%"></i></div></div>'
+        +'<div class="score"><b>'+x.score+'</b><span>priority</span><br><button type="button" class="donebtn" data-done="'+i+'">Done ✓</button></div></article>';
+    });
+    out.innerHTML=html;
+    out.querySelectorAll("[data-done]").forEach(b=>b.addEventListener("click",()=>{
+      const card=out.querySelector('[data-i="'+b.dataset.done+'"]');
+      card.classList.toggle("done");
+      b.textContent=card.classList.contains("done")?"Undo":"Done ✓";
+    }));
+    $("copyBtn").hidden=$("dlBtn").hidden=false;
+  }
+  function planText(){
+    return "# ClearQueue plan — "+new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+"\n\n"
+      +lastQueue.map((x,i)=>(i+1)+". ["+x.tier+" · "+x.score+"] "+x.text+" (~"+x.effortMins+" min)\n   Why: "+x.reasons.map(r=>r.text).join("; ")).join("\n")
+      +"\n\nFirst step: "+(lastQueue[0]?firstStep(lastQueue[0]):"")+"\n";
+  }
+  $("runBtn").addEventListener("click",run);
+  $("sampleBtn").addEventListener("click",sample);
+  $("clearBtn").addEventListener("click",()=>{$("in").value="";$("out").innerHTML="";$("focus").style.display="none";$("copyBtn").hidden=$("dlBtn").hidden=true;$("in").focus();});
+  $("copyBtn").addEventListener("click",async e=>{
+    try{await navigator.clipboard.writeText(planText());e.target.textContent="Copied ✓";}
+    catch(_){e.target.textContent="Copy failed — use Download";}
+    setTimeout(()=>e.target.textContent="Copy plan",1800);
+  });
+  $("dlBtn").addEventListener("click",()=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([planText()],{type:"text/markdown"}));
+    a.download="clearqueue-plan.md";a.click();URL.revokeObjectURL(a.href);
+  });
+  $("in").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")run();});
+}
+</script>
+</body>
+</html>
